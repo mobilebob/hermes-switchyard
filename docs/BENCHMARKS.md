@@ -1,5 +1,7 @@
 # Hermes Switchyard benchmark results
 
+The scorecard was not re-collected for 0.6.1. The last skill measurements were for 0.6.0 (`dd4477a59533f1bde5b5f810cd6a76debe3fb1a7`). The other rows date to 0.5.0 (`c8e6008c6314e182fd7b100a30efb384db542ee8`; DOM binding `a8dae196b0b9892eeb627829d97363ec3d4bb9c9`). They do not measure this fork’s effort cache.
+
 **In plain words:**
 
 - **Picking the right skill:** Jev chose correctly in **12 of 12** single-skill cases, against **7 of 12** for simple word matching. A decision took about **152 ms** at the median and cost roughly **$0.00006**.

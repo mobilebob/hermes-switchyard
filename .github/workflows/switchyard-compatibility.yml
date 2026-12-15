@@ -285,8 +285,9 @@ jobs:
           not_run() {
             printf '%s\tnot-run\n' "$1" >> "$receipts/steps.tsv"
           }
-          # Invoked by name through run_gate below.
-          # shellcheck disable=SC2317
+          # run_gate invokes fetch_head through "$@". ShellCheck 0.11 uses
+          # SC2329 for the same indirect-call warning older versions call SC2317.
+          # shellcheck disable=SC2317,SC2329
           fetch_head() {
             local sha
             sha="$(git ls-remote https://github.com/NousResearch/hermes-agent.git HEAD | cut -f1)"

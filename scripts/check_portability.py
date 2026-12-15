@@ -87,7 +87,70 @@ KNOWN_BENIGN_HISTORY = {
     ("evaluation/adaptive_effort_eval.py", "5b74119bae48fb97b8a3fd130d171a7b741449a19649794560d1c3a6d157f517"): frozenset({
         "credential-shaped assignment in evaluation/adaptive_effort_eval.py",
     }),
+    # Synthetic client keys in tests using an injected lambda.
+    ("tests/test_typesafe_model_resolution.py", "f973025a2d866545cc1d39c03200220820526fb5c0016771a8645aeb0bdd9b84"): frozenset({
+        "credential-shaped assignment in tests/test_typesafe_model_resolution.py",
+    }),
+    ("tests/test_typesafe_model_resolution.py", "f4f52a6ce99f160dc08ca54cdc2ad77020932b66784e7adfdc6c8df1311391e9"): frozenset({
+        "credential-shaped assignment in tests/test_typesafe_model_resolution.py",
+    }),
+    # Documentation uses a variable reference, not a key.
+    ("docs/WEB-SCREENING-PROTOTYPE.md", "151153bd3f282ec7cc6fa425771b1b5f0607c57e2fbcc3098c888b3b09902eae"): frozenset({
+        "credential-shaped assignment in docs/WEB-SCREENING-PROTOTYPE.md",
+    }),
+    ("docs/WEB-SCREENING-PROTOTYPE.md", "e80584652b3846ea3072782bde416e7dc9a070473a7d2dff762662e8beda1fa5"): frozenset({
+        "credential-shaped assignment in docs/WEB-SCREENING-PROTOTYPE.md",
+    }),
+    # Sentinel for the parent-owned transport, not a credential.
+    ("evaluation/jev_skills_comparison/live_worker.py", "b6a2d7c86fd31a3c793439d6f83962ed448ae897cb7d4d0c6c807d3127c0adde"): frozenset({
+        "credential-shaped assignment in evaluation/jev_skills_comparison/live_worker.py",
+    }),
+    ("evaluation/jev_skills_comparison/live_worker.py", "344f0978b00f7f8e4c8a57c681977a595db496a824a0035bcd4450302315cac8"): frozenset({
+        "credential-shaped assignment in evaluation/jev_skills_comparison/live_worker.py",
+    }),
+    # Offline transport fixtures.
+    ("tests/test_jev_combined_lifecycle_offline.py", "19db4e5f867ec5da067256f2ca499fce19569c6cc72f02abc3666f40e83d3a87"): frozenset({
+        "credential-shaped assignment in tests/test_jev_combined_lifecycle_offline.py",
+    }),
+    ("tests/test_jev_combined_lifecycle_offline.py", "4b499a5f308ef9d0a4b20a3524c16e2de76490130fcfccce6c7760444a22e182"): frozenset({
+        "credential-shaped assignment in tests/test_jev_combined_lifecycle_offline.py",
+    }),
+    # Mock object and dictionary references.
+    ("tests/test_shared_jev_identity.py", "e8163cb2345fd9322e73dd0bcc35ad9aa3c82f7477bb9e1906c03e949263638c"): frozenset({
+        "credential-shaped assignment in tests/test_shared_jev_identity.py",
+    }),
+    # Test transport placeholder.
+    ("tests/test_shared_jev_runtime.py", "d94ca8cfd9655aa13d2b06aa541e717e6468804e026065de8559d52c0cff5609"): frozenset({
+        "credential-shaped assignment in tests/test_shared_jev_runtime.py",
+    }),
+    # Synthetic prototype client.
+    ("tests/test_web_screening_prototype.py", "fd978d5993be68512b1946b26c909f2c10b8a1f38526eac21769f7e84f2e3114"): frozenset({
+        "credential-shaped assignment in tests/test_web_screening_prototype.py",
+    }),
+    ("tests/test_web_screening_prototype.py", "b8958ca0d195f2b0090ebf81dbc2adde7cb3bf6c9b86212d7637a8d331855d90"): frozenset({
+        "credential-shaped assignment in tests/test_web_screening_prototype.py",
+    }),
+    # Fixed mock installation path in an environment preservation test.
+    ("tests/test_stage_a2_audit_launcher.py", "66506a1fbe51b68b66a9f3da3d8482ecc063f90c6286df90353107925765648d"): frozenset({
+        "host-specific absolute path in tests/test_stage_a2_audit_launcher.py",
+    }),
+    # Attribute access on a passage object, not a hostname.
+    ("hermes_switchyard/memory_screening.py", "5dc31b74f5e2f670f5afd9da329f7c48de4b89a032c245bb6d00d0541b6de0e5"): frozenset({
+        "private hostname suffix in hermes_switchyard/memory_screening.py",
+    }),
+    # Timestamp pattern; digit tokens around a colon resemble a drive.
+    ("hermes_switchyard/runtime_provenance.py", "7ec625e1a79e992cfb2295f63c53ce0782530e8bb56621698c693a2355f12c3a"): frozenset({
+        "host-specific absolute path in hermes_switchyard/runtime_provenance.py",
+    }),
+    # Same timestamp pattern in the ledger.
+    ("hermes_switchyard/usage_ledger.py", "889af64b0e479afed6275891af61fbae88d83ec505dbc807a47e3e0e290cb8c7"): frozenset({
+        "host-specific absolute path in hermes_switchyard/usage_ledger.py",
+    }),
 }
+# This one historical source module implements a validator. It contains no
+# billing records. Keep rejecting names like this in the working tree.
+_BILLING_VALIDATOR = "evaluation/jev_skills_comparison/billing_evidence.py"
+_VALIDATOR_DIGEST = "aaaea0f57cc1315d94cab272fb107d2d6da27360c0b546013d0d9b3ba707c7ca"
 CREDENTIAL_FILE_NAMES = frozenset({
     ".env",
     ".credentials",
@@ -236,6 +299,14 @@ def _text_from_bytes(data: bytes) -> str | None:
         return None
 
 
+def _history_path_failures(relative: str, data: bytes) -> list[str]:
+    findings = _tracked_path_failures(relative)
+    if relative == _BILLING_VALIDATOR and hashlib.sha256(data).hexdigest() == _VALIDATOR_DIGEST:
+        expected = f"operational handoff or transcript name is tracked in {relative}"
+        return [failure for failure in findings if failure != expected]
+    return findings
+
+
 def _history_content_failures(relative: str, data: bytes) -> list[str]:
     text = _text_from_bytes(data)
     if text is None:
@@ -322,10 +393,13 @@ def _history_commits(root: Path) -> list[str]:
 
 def _history_failures(root: Path, text_suffixes: set[str]) -> list[str]:
     failures: list[str] = []
+    # Content checks are pure functions of path and blob. Preserve the full
+    # commit-by-commit report, including repeated findings.
+    checked: dict[tuple[str, str], list[str]] = {}
     for commit in _history_commits(root):
         try:
             tree = subprocess.run(
-                ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", commit],
+                ["git", "-C", str(root), "ls-tree", "-r", "-z", commit],
                 capture_output=True,
                 check=False,
                 timeout=30,
@@ -334,20 +408,27 @@ def _history_failures(root: Path, text_suffixes: set[str]) -> list[str]:
             raise RuntimeError("git history tree listing failed") from exc
         if tree.returncode != 0:
             raise RuntimeError("git history tree listing failed")
-        for raw_relative in tree.stdout.split(b"\0"):
-            if not raw_relative:
+        for entry in tree.stdout.split(b"\0"):
+            if not entry:
                 continue
+            meta, tab, raw_relative = entry.partition(b"\t")
+            if not tab or not raw_relative or not re.fullmatch(rb"[0-7]+ blob (?:[0-9a-f]{40}|[0-9a-f]{64})", meta):
+                raise RuntimeError("git history contains an invalid or non-blob entry")
+            oid = meta.rsplit(b" ", 1)[1].decode("ascii")
             try:
                 relative = raw_relative.decode("utf-8")
             except UnicodeDecodeError as exc:
                 raise RuntimeError("git history tree contains a non-UTF-8 path") from exc
             if relative == SELF_RELATIVE:
                 continue
-            failures.extend(_tracked_path_failures(relative))
             failures.extend(_credential_path_failures(relative))
+            key = relative, oid
+            if key in checked:
+                failures.extend(f"history {commit[:12]}: {failure}" for failure in checked[key])
+                continue
             try:
                 shown = subprocess.run(
-                    ["git", "-C", str(root), "show", f"{commit}:{relative}"],
+                    ["git", "-C", str(root), "cat-file", "blob", oid],
                     capture_output=True,
                     check=False,
                     timeout=30,
@@ -356,7 +437,9 @@ def _history_failures(root: Path, text_suffixes: set[str]) -> list[str]:
                 raise RuntimeError("git history file read failed") from exc
             if shown.returncode != 0:
                 raise RuntimeError(f"git history blob read failed: {relative}")
-            for failure in _history_content_failures(relative, shown.stdout):
+            checked[key] = _history_path_failures(relative, shown.stdout)
+            checked[key].extend(_history_content_failures(relative, shown.stdout))
+            for failure in checked[key]:
                 failures.append(f"history {commit[:12]}: {failure}")
     return failures
 

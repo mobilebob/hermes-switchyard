@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased — optional Jev accounting and runtime evidence
+## Unreleased
+
+## 0.6.1 — mobilebob fork
+
+- Preserve following commands in approval previews when the host masks a login
+  operand a second time. Continue to require human approval and bind it to the
+  complete input, not the display text.
+- In adaptive effort mode, retain a confirmed high-stakes cap across an eligible
+  read-only status change. Invalidate the choice when the route or stakes change.
+  No measured speed or cost improvement is claimed.
+- Support both host request-builder signatures in the offline integration checks
+  and replay tool. Keep all provider and network permissions unchanged.
+- Check each distinct historical path and file version once, reporting findings
+  for every affected commit. Document exact historical false positives without
+  relaxing current-tree checks.
+
+### Optional Jev accounting and runtime evidence
 
 - Add read-only `runtime-verify` provenance reporting: checkout/receipt source identity,
   user-systemd gateway PID/start timestamp where available, and revision-grouped

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -131,8 +132,12 @@ def run_installed(plugin: Path, source_sha: str, tree: str, provider: str, secre
         for label, route, model, api_mode in routes:
             def request_for(effort: str) -> dict:
                 if label == "codex":
+                    # Standard Codex requests use neither endpoint-specific mode.
+                    # Keep the actual host builder and reject unknown signatures.
+                    selector = ("profile_reasoning" if "profile_reasoning" in inspect.signature(
+                        _reasoning_fields).parameters else "is_github_responses")
                     fields = _reasoning_fields(model, {}, effort=effort, enabled=True,
-                        replay_encrypted_reasoning=False, is_xai_responses=False, is_github_responses=False)
+                        replay_encrypted_reasoning=False, is_xai_responses=False, **{selector: False})
                     return {"model": model, "input": "Synthetic public status.", **fields}
                 return {"model": model, "messages": [{"role": "user", "content": "Synthetic public status."}],
                     "max_tokens": 32, "thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}

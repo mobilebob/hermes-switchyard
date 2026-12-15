@@ -218,16 +218,32 @@ class PortabilityTests(unittest.TestCase):
             )
         )
 
+    def test_history_reuses_only_identical_path_and_blob_and_reports_all_commits(self):
+        first, second = b"1" * 40, b"2" * 40
+        tree = b"100644 blob " + first + b"\tfirst.data\0"
+        changed = b"100644 blob " + second + b"\tfirst.data\0" + tree.replace(b"first.data", b"second.data")
+        def result(value):
+            return subprocess.CompletedProcess([], 0, stdout=value, stderr=b"")
+        responses = [result("A\nB\nC\n"), result(tree), result(b"example.lan"), result(tree),
+                     result(changed), result(b"clean"), result(b"example.lan")]
+        with mock.patch("scripts.check_portability.subprocess.run", side_effect=responses):
+            self.assertEqual(check_portability._history_failures(Path("/repo"), set()), [
+                "history A: private hostname suffix in first.data",
+                "history B: private hostname suffix in first.data",
+                "history C: private hostname suffix in second.data",
+            ])
+
     def test_history_uses_nul_paths_and_fails_closed_on_unreadable_blob(self):
         responses = [
             subprocess.CompletedProcess([], 0, stdout="commit\n", stderr=""),
-            subprocess.CompletedProcess([], 0, stdout=b"odd\nname.data\0", stderr=b""),
+            subprocess.CompletedProcess([], 0, stdout=b"100644 blob " + b"1" * 40 + b"\todd\nname.data\0", stderr=b""),
             subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"missing"),
         ]
         with mock.patch("scripts.check_portability.subprocess.run", side_effect=responses) as run:
             with self.assertRaises(RuntimeError):
                 check_portability._history_failures(Path("/repo"), set())
-        self.assertEqual(run.call_args_list[1].args[0][4:8], ["-r", "-z", "--name-only", "commit"])
+        self.assertEqual(run.call_args_list[1].args[0][4:], ["-r", "-z", "commit"])
+        self.assertEqual(run.call_args_list[2].args[0][3:], ["cat-file", "blob", "1" * 40])
 
     def test_historical_fixture_exceptions_are_exact_blob_and_finding_pairs(self):
         from scripts.check_portability import KNOWN_BENIGN_HISTORY, _history_content_failures
@@ -249,6 +265,16 @@ class PortabilityTests(unittest.TestCase):
                 data = b"api_key='not-a-release-value'\naccess_token=sk-" + b"z" * 26
                 failures = _history_content_failures(key[0], data)
                 self.assertIn(f"credential-shaped token in {key[0]}", failures)
+
+    def test_reviewed_validator_name_is_not_a_path_or_current_tree_exemption(self):
+        path = "evaluation/jev_skills_comparison/billing_" + "evidence.py"
+        self.assertTrue(check_portability._tracked_path_failures(path))
+        self.assertTrue(check_portability._history_path_failures(path, b"changed"))
+        with mock.patch("scripts.check_portability.hashlib.sha256") as digest:
+            digest.return_value.hexdigest.return_value = check_portability._VALIDATOR_DIGEST
+            self.assertEqual(check_portability._history_path_failures(path, b"original"), [])
+            self.assertTrue(check_portability._history_path_failures("other/" + path, b"original"))
+            self.assertTrue(check_portability._tracked_path_failures(path))
 
     def test_history_exceptions_do_not_hide_new_content_in_known_paths(self):
         from scripts.check_portability import _history_content_failures

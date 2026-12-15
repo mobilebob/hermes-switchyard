@@ -506,10 +506,26 @@ def _redact_command_credentials(text, mask, *, credential_context=False):
             for token in nested_args
         ):
             raise ValueError("nested_credential_scope")
+        # Some Hermes versions treat a login password as a whitespace-delimited
+        # value even in literal output. Mask it here first, without letting the
+        # host absorb the next operation or the JSON closing quote.
+        login = (container and args[:1] == ["login"]) or (
+            executable in {"printf", "echo"} and len(args) >= 2
+            and args[0] in {"docker", "podman", "nerdctl"} and args[1] == "login"
+        )
+
+        def operand_preview(raw):
+            shown = mask(raw)
+            if not login:
+                return shown
+            # A substitution can be the entire value. Keep it outside the
+            # first masked word so both passes see the complete operation.
+            return "[REDACTED] " + shown.removeprefix("[REDACTED]")
+
         if executable in {"curl", "wget"}:
             flags = ("--expand-proxy-user", "--expand-user", "--proxy-user", "--user", "-u", "-U")
         elif (mysql or executable == "sshpass"
-              or (container and args[:1] == ["login"])
+              or login
               or (executable == "helm" and args[:2] == ["registry", "login"])):
             flags = ("-p",)
         else:
@@ -533,13 +549,13 @@ def _redact_command_credentials(text, mask, *, credential_context=False):
                     if not mysql and i + 1 < len(tokens):
                         i += 1
                         match = matches[i]
-                        edits.append((match.start(), match.end(), mask(match.group())))
+                        edits.append((match.start(), match.end(), operand_preview(match.group())))
                     break
                 if value.startswith(flag + "=") or (not flag.startswith("--") and value.startswith(flag) and len(value) > len(flag)):
                     raw = matches[i].group()
                     offset = raw.index(flag) + len(flag)
                     equal = "=" if raw[offset:offset + 1] == "=" else ""
-                    replacement = flag + equal + mask(raw[offset + len(equal):])
+                    replacement = flag + equal + operand_preview(raw[offset + len(equal):])
                     edits.append((matches[i].start(), matches[i].end(), replacement))
                     break
             i += 1
@@ -586,6 +602,10 @@ def _redact_data_credentials(text, mask):
             first = min(matches, key=lambda match: match.start("flag")
                         if match.re is _DATA_CREDENTIAL and match.group("flag") else match.start())
             line = line[:first.end()] + mask(line[first.end():], quoted=True)
+            # JSON escapes newlines. End a masked CLI word explicitly so a
+            # second host pass cannot consume the escaped line break and tail.
+            if first.re is _DATA_PASSWORD or first.group().startswith("--"):
+                line += " "
         lines.append(line + ending)
         # Comments are passed one line at a time, so folding cannot consume a
         # later shell line. Heredoc data can include header continuations.

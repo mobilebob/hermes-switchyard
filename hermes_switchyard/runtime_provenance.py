@@ -15,7 +15,7 @@ from typing import Any
 from . import receipt_history
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
-_STARTED = re.compile(r"\b(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) UTC\b")
+_STARTED = re.compile(r"\b(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) UTC\b")
 
 
 def _sha(value: Any) -> str:

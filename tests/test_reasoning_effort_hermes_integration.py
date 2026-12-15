@@ -75,6 +75,7 @@ def _closed_origin_receipt(stdout: str) -> dict[str, str | bool] | None:
 def _isolated_replay(plugin_dir: Path) -> None:
     # Imports happen only after the child has an isolated HOME and HERMES_HOME.
     import anthropic
+    import inspect
     import httpx
     import openai
     from agent.anthropic_message_convert import convert_messages_to_anthropic
@@ -134,9 +135,11 @@ def _isolated_replay(plugin_dir: Path) -> None:
         )
 
     def codex(effort, session="s1", turn="t1", task=None):
+        selector = ("profile_reasoning" if "profile_reasoning" in inspect.signature(
+            _reasoning_fields).parameters else "is_github_responses")
         fields = _reasoning_fields(
             model, {}, effort=effort, enabled=True, replay_encrypted_reasoning=False,
-            is_xai_responses=False, is_github_responses=False,
+            is_xai_responses=False, **{selector: False},
         )
         request = {"model": model, "input": "synthetic", **fields}
         middleware = apply_llm_request_middleware(

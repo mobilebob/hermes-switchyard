@@ -1,6 +1,6 @@
 # Hermes Switchyard
 
-Version: 0.6.0
+Version: 0.6.1
 
 **Switchyard makes the small decisions in a [Hermes Agent](https://github.com/NousResearch/hermes-agent) session faster and cheaper, and keeps a record of each one.**
 
@@ -282,7 +282,11 @@ Before removing, save any receipts you want from the profile's `plugin-data/herm
 
 ## What's in this release
 
-This is version 0.6.0. The [changelog](CHANGELOG.md) lists every change and what is not included.
+This is version 0.6.1 of the mobilebob fork. It preserves command boundaries in masked approval previews and includes opt-in usage accounting and read-only runtime diagnostics.
+
+The scorecard was not re-collected for 0.6.1. The last skill measurements were for 0.6.0 (`dd4477a59533f1bde5b5f810cd6a76debe3fb1a7`). The other rows date to 0.5.0 (`c8e6008c6314e182fd7b100a30efb384db542ee8`; DOM binding `a8dae196b0b9892eeb627829d97363ec3d4bb9c9`). They do not measure this fork’s effort cache.
+
+The [changelog](CHANGELOG.md) lists every change and what is not included.
 
 **Features retained from 0.5.6:**
 
